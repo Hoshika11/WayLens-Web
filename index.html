@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="WayLens AI — Real-Time Scene Understanding for Assistive Intelligence. Object detection, obstacle analysis, and text-to-speech for visually impaired users." />
+  <title>WayLens AI — Real-Time Scene Understanding</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       HEADER
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <header class="app-header" role="banner">
+    <div class="header-inner">
+      <div class="logo-group">
+        <div class="logo-icon" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="19" stroke="#00E5A0" stroke-width="2"/>
+            <circle cx="20" cy="20" r="8" fill="#00E5A0" opacity="0.2"/>
+            <circle cx="20" cy="20" r="4" fill="#00E5A0"/>
+            <path d="M20 4 L20 8 M20 32 L20 36 M4 20 L8 20 M32 20 L36 20" stroke="#00E5A0" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="app-title">WayLens AI</h1>
+          <p class="app-subtitle">Real-Time Scene Understanding for Assistive Intelligence</p>
+        </div>
+      </div>
+      <div class="status-bar" role="status" aria-live="polite" aria-label="System status">
+        <span class="status-pill" id="status-camera">
+          <span class="status-dot" id="dot-camera"></span>
+          Camera: <strong id="label-camera">OFF</strong>
+        </span>
+        <span class="status-pill" id="status-ai">
+          <span class="status-dot" id="dot-ai"></span>
+          AI: <strong id="label-ai">Loading…</strong>
+        </span>
+        <span class="status-pill" id="status-speech">
+          <span class="status-dot" id="dot-speech"></span>
+          TTS: <strong id="label-speech">Ready</strong>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       MAIN CONTENT
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <main class="app-main" role="main">
+
+    <!-- Camera + Canvas view -->
+    <section class="camera-section" aria-label="Camera view">
+      <div class="camera-wrap" id="camera-wrap">
+        <video id="video" autoplay muted playsinline
+               aria-label="Live camera feed"
+               aria-describedby="camera-desc"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div class="camera-placeholder" id="camera-placeholder" aria-hidden="true">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <rect x="4" y="12" width="56" height="40" rx="6" stroke="#4A6A7A" stroke-width="2"/>
+            <circle cx="32" cy="32" r="10" stroke="#4A6A7A" stroke-width="2"/>
+            <circle cx="32" cy="32" r="4" fill="#4A6A7A"/>
+            <path d="M24 12 L28 6 H36 L40 12" stroke="#4A6A7A" stroke-width="2"/>
+          </svg>
+          <p>Press <strong>START WAYLENS</strong> to begin</p>
+        </div>
+        <div class="fps-counter" id="fps-counter" aria-hidden="true">-- FPS</div>
+      </div>
+      <p id="camera-desc" class="sr-only">Live camera feed with real-time object detection overlay showing bounding boxes and labels.</p>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls-section" aria-label="Controls">
+      <div class="btn-grid">
+        <button id="btn-start" class="btn btn-primary btn-large"
+                aria-label="Start WayLens AI — activates camera and object detection">
+          <span class="btn-icon">▶</span>
+          START WAYLENS
+        </button>
+        <button id="btn-stop" class="btn btn-danger btn-large" disabled
+                aria-label="Stop WayLens AI — stops camera and detection">
+          <span class="btn-icon">■</span>
+          STOP
+        </button>
+        <button id="btn-describe" class="btn btn-secondary btn-large" disabled
+                aria-label="Describe surroundings — speak a description of detected objects">
+          <span class="btn-icon">👁</span>
+          DESCRIBE SCENE
+        </button>
+        <button id="btn-ocr" class="btn btn-secondary btn-large" disabled
+                aria-label="Read text — capture frame and recognize text with OCR">
+          <span class="btn-icon">📖</span>
+          READ TEXT
+        </button>
+        <button id="btn-speak" class="btn btn-accent btn-large" disabled
+                aria-label="Speak last detection result aloud">
+          <span class="btn-icon">🔊</span>
+          SPEAK LAST RESULT
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Panel -->
+    <section class="results-section" aria-label="Detection results">
+      <div class="results-grid">
+
+        <!-- Live Detections -->
+        <div class="panel" id="panel-detections" aria-live="polite" aria-label="Live detections">
+          <h2 class="panel-title">
+            <span aria-hidden="true">🎯</span> Live Detections
+          </h2>
+          <div id="detections-list" class="detections-list">
+            <p class="empty-state">No detections yet. Start WayLens to begin.</p>
+          </div>
+        </div>
+
+        <!-- Obstacle Alert -->
+        <div class="panel panel-alert" id="panel-obstacle" aria-live="assertive" aria-label="Obstacle alerts">
+          <h2 class="panel-title">
+            <span aria-hidden="true">⚠️</span> Obstacle Analysis
+          </h2>
+          <div id="obstacle-message" class="obstacle-message">
+            <p class="empty-state">No obstacles detected.</p>
+          </div>
+        </div>
+
+        <!-- Scene Description -->
+        <div class="panel" id="panel-scene" aria-live="polite" aria-label="Scene description">
+          <h2 class="panel-title">
+            <span aria-hidden="true">🌐</span> Scene Description
+          </h2>
+          <div id="scene-text" class="scene-text">
+            <p class="empty-state">Press <strong>Describe Scene</strong> for a spoken summary.</p>
+          </div>
+        </div>
+
+        <!-- OCR -->
+        <div class="panel" id="panel-ocr" aria-live="polite" aria-label="OCR text recognition">
+          <h2 class="panel-title">
+            <span aria-hidden="true">📝</span> Recognized Text
+          </h2>
+          <div id="ocr-text" class="ocr-text">
+            <p class="empty-state">Press <strong>Read Text</strong> to scan for text in view.</p>
+          </div>
+          <div id="ocr-progress" class="ocr-progress hidden" aria-live="polite"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Last Spoken -->
+    <section class="last-result-section" aria-label="Last spoken result">
+      <div class="last-result-wrap">
+        <span class="last-label">Last spoken:</span>
+        <span id="last-result-text" class="last-result-text" aria-live="polite">—</span>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <section class="disclaimer-section" role="note" aria-label="Safety disclaimer">
+      <div class="disclaimer">
+        <span class="disclaimer-icon" aria-hidden="true">⚠</span>
+        <p><strong>WayLens AI is an assistive prototype.</strong> AI perception may be inaccurate and must not be relied upon as the sole method of navigation or collision avoidance. Always use a white cane, guide dog, or human assistance.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════
+       SCRIPTS — CDN LIBRARIES
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <!-- TensorFlow.js core -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <!-- COCO-SSD object detection model -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <!-- Tesseract.js OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
+  <!-- App logic -->
+  <script src="app.js"></script>
+
+</body>
+</html>
